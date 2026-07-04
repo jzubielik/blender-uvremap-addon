@@ -1,0 +1,6 @@
+{
+  "asset": {"subdivisions": 3, "texture_size": 256, "seed": 5},
+  "pipeline": {"decimate_ratio": 0.15},
+  "transfer": {"resolution": 64, "samples": 8},
+  "render": {"resolution_x": 320, "resolution_y": 240, "samples": 16}
+}
