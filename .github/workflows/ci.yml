@@ -1,0 +1,50 @@
+name: CI blender-uvremap-addon
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t blender-uvremap-addon .
+
+      - name: Lint (ruff)
+        run: |
+          docker run --rm --entrypoint ruff blender-uvremap-addon format --check uvremap_addon tests scripts
+          docker run --rm --entrypoint ruff blender-uvremap-addon check uvremap_addon tests scripts
+
+      - name: Test — params + uvmetrics (pytest, pure Python)
+        run: docker run --rm --entrypoint python3 blender-uvremap-addon -m pytest -q
+
+      - name: Test — core + addon (bpy, inside Blender)
+        run: |
+          for f in tests/bpy/test_*.py; do
+            echo "::group::$f"
+            docker run --rm --entrypoint blender blender-uvremap-addon \
+              --background --factory-startup --python-exit-code 1 --python "$f"
+            echo "::endgroup::"
+          done
+
+      # docker cp instead of bind mounts: portable across native and
+      # Docker-in-Docker runners.
+      - name: Demo — headless break-and-fix pipeline
+        run: |
+          mkdir -p out
+          docker rm -f smoke 2>/dev/null || true
+          docker run --name smoke blender-uvremap-addon \
+            --params examples/ci_smoke.json --out out
+          docker cp smoke:/app/out/. out/
+          docker rm smoke
+
+      - name: List outputs
+        if: always()
+        run: ls -la out/
