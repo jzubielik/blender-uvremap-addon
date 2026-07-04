@@ -34,3 +34,17 @@ def uv_triangles(obj: bpy.types.Object) -> list[tuple]:
         tuple((uv[loop].uv.x, uv[loop].uv.y) for loop in tri.loops) for tri in mesh.loop_triangles
     ]
 
+
+def duplicate_object(obj: bpy.types.Object, name: str) -> bpy.types.Object:
+    copy = obj.copy()
+    copy.data = obj.data.copy()
+    copy.name = name
+    bpy.context.scene.collection.objects.link(copy)
+    return copy
+
+
+def decimate(obj: bpy.types.Object, ratio: float) -> None:
+    _activate(obj)
+    mod = obj.modifiers.new("Decimate", "DECIMATE")
+    mod.ratio = ratio
+    bpy.ops.object.modifier_apply(modifier=mod.name)
