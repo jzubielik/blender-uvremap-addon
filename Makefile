@@ -4,7 +4,7 @@ DOCKER_RUN = docker run --rm -v $(PWD):/app -w /app
 PARAMS = examples/demo.json
 OUT = out
 
-.PHONY: docker-build format lint test bpy-one bpy-test pipeline smoke ci zip
+.PHONY: docker-build format lint test bpy-one bpy-test pipeline smoke ci zip ui-shot
 
 docker-build:
 	docker build -t $(IMAGE) .
@@ -42,3 +42,10 @@ ci: docker-build lint test bpy-test smoke
 zip:
 	mkdir -p dist && zip -r dist/uvremap_addon.zip uvremap_addon -x "*/__pycache__/*"
 
+# Host Blender + xvfb (not Docker). env -u strips Wayland so the window
+# opens on the virtual display, never on the user's desktop.
+ui-shot:
+	env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
+	  xvfb-run -a -s "-screen 0 2560x1440x24" \
+	  blender --factory-startup --window-geometry 0 0 2560 1440 \
+	  --python scripts/ui_screenshot.py
