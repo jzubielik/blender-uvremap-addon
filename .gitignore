@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+out/
+dist/
+*.blend1
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+CLAUDE.md
+renders/demo/
