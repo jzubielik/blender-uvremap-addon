@@ -8,7 +8,6 @@ material afterwards (try/finally).
 
 from __future__ import annotations
 
-import random
 from pathlib import Path
 
 import bpy
@@ -106,15 +105,25 @@ def surface_samples(
     target: bpy.types.Object,
     source_image: bpy.types.Image,
     baked_image: bpy.types.Image,
-    n: int = 64,
+    n: int | None = None,
     seed: int = 3,
 ) -> tuple[list[RGB], list[RGB]]:
     """Sample corresponding pixels from source and baked images for PSNR comparison.
 
+    Deterministic by construction: samples every target triangle centroid in a
+    fixed order (no random draws), so the PSNR is reproducible across runs — a
+    quality gate must not have variance of its own. Random sampling of a small
+    subset (previously n=64) gave a PSNR spread of up to ~20 dB for identical
+    inputs, which is larger than the regressions the gate is meant to catch.
+
+    ``n`` optionally caps the number of triangles sampled (first ``n`` in mesh
+    order); ``None`` samples all of them. ``seed`` is accepted for backward
+    compatibility but ignored — the sampling is no longer random.
+
     Assumption: source and target are expected to share the same transform
     (the pipeline duplicates in place).
     """
-    rng = random.Random(seed)
+    del seed  # sampling is deterministic; kept in the signature for compatibility
     target.data.calc_loop_triangles()
     source.data.calc_loop_triangles()
     t_uv = target.data.uv_layers.active.data
@@ -126,10 +135,11 @@ def surface_samples(
     dw, dh = baked_image.size
 
     tris = list(target.data.loop_triangles)
+    if n is not None:
+        tris = tris[:n]
     src_out: list[RGB] = []
     dst_out: list[RGB] = []
-    for _ in range(n):
-        tri = tris[rng.randrange(len(tris))]
+    for tri in tris:
         centre = sum((target.data.vertices[v].co for v in tri.vertices), Vector()) / 3.0
         uv_t = [t_uv[loop].uv for loop in tri.loops]
         uv_mean = (
