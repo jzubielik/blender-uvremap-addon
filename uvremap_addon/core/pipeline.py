@@ -40,7 +40,9 @@ def run_remap(params: RemapParams, out_dir: Path, gpu: bool = False) -> dict:
     assign_image_material(target, baked, name="RemappedTex")
     after = render_to(out_dir / "after.png")
 
-    src_rgb, dst_rgb = surface_samples(source, target, image, baked, n=64, seed=params.asset.seed)
+    # n=None: sample every triangle (deterministic, full coverage) — the PSNR
+    # gate must be reproducible, so no random subset.
+    src_rgb, dst_rgb = surface_samples(source, target, image, baked)
     score = psnr(src_rgb, dst_rgb)
 
     gltf = out_dir / "remapped.glb"
